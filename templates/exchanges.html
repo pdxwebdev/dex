@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1117">
+  <title>{{ title }}</title>
+  <meta name="description" content="Trade wrapped YadaCoin (WYDA) on BNB Smart Chain and Base. Live prices, charts, liquidity, and on-chain trade history.">
+  <link rel="icon" type="image/png" href="/yadacoinstatic/yadalogo192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/dexstatic/dex.css?v={{ asset_v }}">
+</head>
+<body class="dex-page">
+  <header class="dex-top">
+    <a class="dex-brand" href="/">
+      <img src="/yadacoinstatic/yadalogo192.png" alt="">
+      <span><strong>YadaCoin</strong><em>Exchanges</em></span>
+    </a>
+    <button class="dex-menu-btn" type="button" id="dex-menu-btn" aria-label="Toggle menu" aria-expanded="false">Menu</button>
+    <nav class="dex-nav" id="dex-nav">
+      <a href="/exchanges" class="active">Exchanges</a>
+      <a href="/get-yda">Get YDA</a>
+      <a href="/pool">Pool</a>
+      <a href="/explorer">Explorer</a>
+      <a href="/wallet">Wallet</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="dex-hero">
+      <div class="dex-orbs" aria-hidden="true">
+        <span class="orb orb-pink"></span>
+        <span class="orb orb-cyan"></span>
+        <span class="orb orb-blue"></span>
+      </div>
+      <div class="dex-hero-inner">
+        <span class="dex-kicker"><i class="dot"></i> Live on-chain markets</span>
+        <h1>Trade <span class="grad">YadaCoin</span></h1>
+        <p class="dex-sub">
+          Wrapped YadaCoin (WYDA) is live on BNB Smart Chain and Base. Pick a
+          venue for a full trading view with live price, depth, candle history,
+          and every on-chain swap.
+        </p>
+        <div class="dex-hero-actions">
+          <a class="dex-btn primary" href="/get-yda">Get YDA <span aria-hidden="true">→</span></a>
+          <a class="dex-btn ghost" href="#markets">Compare markets</a>
+        </div>
+        <div class="dex-hero-pills">
+          <span><b>2</b> venues</span>
+          <span><b>WYDA</b> wrapped token</span>
+          <span><b>On-chain</b> settlement</span>
+          <span><b>No</b> account required</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="markets" class="dex-section">
+      <div class="section-head">
+        <div>
+          <span class="dex-kicker">Choose a venue</span>
+          <h2>Where do you want to trade?</h2>
+          <p>Each venue opens the same detailed market view with live data for that chain.</p>
+        </div>
+        <a class="section-link" href="/get-yda">Need YDA first? Get YDA →</a>
+      </div>
+
+      <div class="market-grid">
+        {% for ex in exchanges %}
+        <a class="market-card" href="/exchanges/{{ ex['slug'] }}" data-slug="{{ ex['slug'] }}" style="--accent: {{ ex['accent'] }}; --accent-soft: {{ ex['accent_soft'] }};">
+          <span class="market-glow" aria-hidden="true"></span>
+          <div class="market-card-head">
+            <span class="market-icon">{{ ex['icon'] }}</span>
+            <div class="market-title">
+              <strong>{{ ex['name'] }}</strong>
+              <span>{{ ex['venue'] }}</span>
+            </div>
+            <span class="market-chain">{{ ex['chain'] }}</span>
+          </div>
+
+          <div class="market-pair">
+            <span class="pair-symbols">{{ ex['pair'] }}</span>
+            <span class="pair-price" data-price>—</span>
+          </div>
+
+          <div class="market-change" data-change>Live market</div>
+
+          <div class="spark-wrap">
+            <canvas id="spark-{{ ex['slug'] }}" height="72" aria-label="{{ ex['name'] }} price sparkline"></canvas>
+            <span class="spark-empty" data-spark-empty>Loading chart…</span>
+          </div>
+
+          <div class="market-stats">
+            <div><span>Liquidity</span><strong data-liquidity>—</strong></div>
+            <div><span>24h volume</span><strong data-volume>—</strong></div>
+            <div><span>Pool</span><strong class="mono" data-pool>—</strong></div>
+          </div>
+
+          <p class="market-blurb">{{ ex['blurb'] }}</p>
+
+          <div class="market-card-foot">
+            <span class="market-cta">Open trading view <span aria-hidden="true">→</span></span>
+            <span class="market-error" data-error hidden></span>
+          </div>
+        </a>
+        {% end %}
+      </div>
+    </section>
+
+    <section class="dex-section dex-flow">
+      <div class="section-head">
+        <div>
+          <span class="dex-kicker">How it works</span>
+          <h2>From YDA to a live market</h2>
+          <p>The same wrapped token, two chains, one familiar trading view.</p>
+        </div>
+      </div>
+      <div class="flow-grid">
+        <article class="flow-card">
+          <span class="flow-num">01</span>
+          <h3>Get YDA</h3>
+          <p>Buy YDA with a card or bridge native YDA into WYDA. The onramp routes USDC on Base and auto-swaps to YDA.</p>
+          <a href="/get-yda">Get YDA →</a>
+        </article>
+        <article class="flow-card">
+          <span class="flow-num">02</span>
+          <h3>Pick a venue</h3>
+          <p>PancakeSwap on BNB Smart Chain or the Base USDC/WYDA market. Each view reads the pool directly.</p>
+          <a href="#markets">Compare venues →</a>
+        </article>
+        <article class="flow-card">
+          <span class="flow-num">03</span>
+          <h3>Trade with full context</h3>
+          <p>Candles, volume, price impact, swap history, and a size calculator are all in one screen.</p>
+          <a href="/exchanges/pancakeswap">Open a market →</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="dex-section">
+      <div class="section-head">
+        <div>
+          <span class="dex-kicker">At a glance</span>
+          <h2>Venue comparison</h2>
+          <p>Public contract addresses and links to the chain explorers.</p>
+        </div>
+      </div>
+      <div class="panel table-wrap">
+        <table class="dex-table">
+          <thead>
+            <tr><th>Venue</th><th>Network</th><th>Pair</th><th>Pool</th><th>Token</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for ex in exchanges %}
+            <tr>
+              <td><strong>{{ ex['name'] }}</strong><span class="muted">{{ ex['venue'] }}</span></td>
+              <td><span class="pill">{{ ex['chain'] }}</span></td>
+              <td>{{ ex['pair'] }}</td>
+              <td class="mono"><a href="{{ ex['explorer'] }}/address/{{ ex['pool'] }}" target="_blank" rel="noopener">{{ ex['pool'][:10] }}…{{ ex['pool'][-6:] }}</a></td>
+              <td class="mono"><a href="{{ ex['explorer'] }}/token/{{ ex['base']['address'] }}" target="_blank" rel="noopener">{{ ex['base']['symbol'] }}</a></td>
+              <td class="right"><a class="mini-btn" href="/exchanges/{{ ex['slug'] }}">Trade →</a></td>
+            </tr>
+            {% end %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="dex-cta">
+      <div>
+        <span class="dex-kicker">New to YadaCoin?</span>
+        <h2>Get YDA, then meet the markets.</h2>
+        <p>The instant onramp buys USDC on Base and swaps it to YDA. Non-custodial, no exchange account.</p>
+      </div>
+      <a class="dex-btn primary" href="/get-yda">Get YDA <span aria-hidden="true">→</span></a>
+    </section>
+
+    <p class="dex-disclaimer">
+      Market data is read from public RPC endpoints and GeckoTerminal. Prices are
+      indicative and can move before a transaction confirms. Always verify the
+      token and pool addresses before trading.
+    </p>
+  </main>
+
+  <script id="dex-markets-data" type="application/json">{% raw exchanges_json %}</script>
+  <script src="/dexstatic/selector.js?v={{ asset_v }}"></script>
+</body>
+</html>

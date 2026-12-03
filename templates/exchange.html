@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1117">
+  <title>{{ title }}</title>
+  {% if exchange %}
+  <meta name="description" content="Live {{ exchange['pair'] }} price, charts, liquidity, and on-chain trade history on {{ exchange['network'] }}.">
+  {% end %}
+  <link rel="icon" type="image/png" href="/yadacoinstatic/yadalogo192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <link rel="stylesheet" href="/dexstatic/dex.css?v={{ asset_v }}">
+</head>
+<body class="dex-page exchange-page">
+  <header class="dex-top">
+    <a class="dex-brand" href="/">
+      <img src="/yadacoinstatic/yadalogo192.png" alt="">
+      <span><strong>YadaCoin</strong><em>Exchanges</em></span>
+    </a>
+    <button class="dex-menu-btn" type="button" id="dex-menu-btn" aria-label="Toggle menu" aria-expanded="false">Menu</button>
+    <nav class="dex-nav" id="dex-nav">
+      <a href="/exchanges">Exchanges</a>
+      <a href="/get-yda">Get YDA</a>
+      <a href="/pool">Pool</a>
+      <a href="/explorer">Explorer</a>
+      <a href="/wallet">Wallet</a>
+    </nav>
+  </header>
+
+  <main>
+    {% if not exchange %}
+    <section class="dex-section dex-empty-page">
+      <span class="dex-kicker">404</span>
+      <h1>Exchange not found</h1>
+      <p>That venue does not exist. Pick a live market instead.</p>
+      <a class="dex-btn primary" href="/exchanges">Back to exchanges</a>
+    </section>
+    {% else %}
+    <div class="exchange-breadcrumb">
+      <a href="/exchanges">← All exchanges</a>
+      <span class="crumb-sep">/</span>
+      <span>{{ exchange['name'] }}</span>
+    </div>
+
+    <section class="market-top" style="--accent: {{ exchange['accent'] }}; --accent-soft: {{ exchange['accent_soft'] }};">
+      <div class="market-top-main">
+        <span class="market-icon large">{{ exchange['icon'] }}</span>
+        <div>
+          <div class="market-top-line">
+            <h1>{{ exchange['pair'] }}</h1>
+            <span class="pill chain-pill">{{ exchange['chain'] }}</span>
+            <span class="pill ghost-pill" data-source-pill>live</span>
+          </div>
+          <p class="market-top-sub">{{ exchange['venue'] }} · {{ exchange['network'] }}</p>
+        </div>
+      </div>
+      <div class="market-top-price">
+        <span class="top-price" data-price>—</span>
+        <span class="top-change" data-change>—</span>
+      </div>
+      <div class="market-top-actions">
+        <a class="dex-btn primary" data-trade-link href="{{ exchange['trade_url'] }}" target="_blank" rel="noopener">Swap on {{ exchange['name'] }}</a>
+        <a class="dex-btn ghost" href="/get-yda">Get YDA</a>
+      </div>
+    </section>
+
+    <section class="stat-grid" id="stat-grid">
+      <article class="stat-card"><span>Price</span><strong data-price>—</strong><em data-quote-label>{{ exchange['quote']['symbol'] }} per {{ exchange['base']['symbol'] }}</em></article>
+      <article class="stat-card"><span>24h volume</span><strong data-volume>—</strong><em>public market data</em></article>
+      <article class="stat-card"><span>Liquidity</span><strong data-liquidity>—</strong><em>pool reserves</em></article>
+      <article class="stat-card"><span>FDV</span><strong data-fdv>—</strong><em>fully diluted</em></article>
+      <article class="stat-card"><span>{{ exchange['base']['symbol'] }} reserve</span><strong data-base-reserve>—</strong><em>in pool</em></article>
+      <article class="stat-card"><span>{{ exchange['quote']['symbol'] }} reserve</span><strong data-quote-reserve>—</strong><em>in pool</em></article>
+      <article class="stat-card"><span>Swap fee</span><strong data-fee>—</strong><em>per trade</em></article>
+      <article class="stat-card"><span>24h trades</span><strong data-txns>—</strong><em>buys / sells</em></article>
+    </section>
+
+    <div class="trade-layout">
+      <section class="panel chart-panel">
+        <div class="panel-head chart-head">
+          <div>
+            <span class="dex-kicker">Price history</span>
+            <h2>{{ exchange['pair'] }} <span class="muted" data-chart-price></span></h2>
+          </div>
+          <div class="timeframe-row" id="timeframe-row" role="tablist" aria-label="Chart timeframe">
+            {% for tf in exchange['timeframes'] %}
+            <button type="button" class="tf-btn{% if tf['key'] == exchange['default_timeframe'] %} active{% end %}" data-timeframe="{{ tf['key'] }}" role="tab" aria-selected="{% if tf['key'] == exchange['default_timeframe'] %}true{% else %}false{% end %}">{{ tf['label'] }}</button>
+            {% end %}
+          </div>
+        </div>
+        <div class="chart-shell">
+          <div id="price-chart" class="chart-canvas" aria-label="Price candlestick chart"></div>
+          <div class="chart-empty" id="chart-empty" hidden>
+            <strong>No candles indexed yet</strong>
+            <span>The chart will populate as swaps are indexed. Current pool price is still shown above.</span>
+          </div>
+          <div class="chart-legend" id="chart-legend" hidden></div>
+        </div>
+        <div class="chart-foot">
+          <span id="chart-source" class="muted">Loading chart…</span>
+          <span class="legend-key"><i class="swatch up"></i>Up <i class="swatch down"></i>Down <i class="swatch vol"></i>Volume</span>
+        </div>
+      </section>
+
+      <aside class="side-stack">
+        <section class="panel trade-card">
+          <div class="panel-head">
+            <div>
+              <span class="dex-kicker">Size calculator</span>
+              <h2>Plan a swap</h2>
+            </div>
+            <span class="pill" data-venue-pill>{{ exchange['name'] }}</span>
+          </div>
+          <div class="swap-tabs" role="tablist" aria-label="Swap side">
+            <button type="button" class="swap-tab active" data-side="buy" role="tab" aria-selected="true">Buy {{ exchange['base']['symbol'] }}</button>
+            <button type="button" class="swap-tab" data-side="sell" role="tab" aria-selected="false">Sell {{ exchange['base']['symbol'] }}</button>
+          </div>
+          <label class="field">
+            <span id="amount-label">You pay ({{ exchange['quote']['symbol'] }})</span>
+            <div class="input-wrap">
+              <input id="amount-input" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00" autocomplete="off">
+              <button type="button" class="input-unit" id="amount-unit">{{ exchange['quote']['symbol'] }}</button>
+            </div>
+          </label>
+          <div class="quick-sizes" id="quick-sizes">
+            <button type="button" data-size="10">$10</button>
+            <button type="button" data-size="50">$50</button>
+            <button type="button" data-size="100">$100</button>
+            <button type="button" data-size="500">$500</button>
+          </div>
+          <div class="swap-result">
+            <div><span>You receive</span><strong id="swap-output">—</strong></div>
+            <div><span>Execution price</span><strong id="swap-price">—</strong></div>
+            <div><span>Price impact</span><strong id="swap-impact">—</strong></div>
+            <div><span>Pool fee</span><strong id="swap-fee">—</strong></div>
+          </div>
+          <label class="field compact">
+            <span>Slippage tolerance</span>
+            <select id="slippage-select">
+              <option value="0.5">0.5%</option>
+              <option value="1" selected>1.0%</option>
+              <option value="2">2.0%</option>
+              <option value="5">5.0%</option>
+            </select>
+          </label>
+          <div class="swap-min">
+            <span>Minimum received</span>
+            <strong id="swap-min">—</strong>
+          </div>
+          <a class="dex-btn primary wide" data-trade-link href="{{ exchange['trade_url'] }}" target="_blank" rel="noopener">Open {{ exchange['name'] }}</a>
+          <a class="dex-btn ghost wide" href="/get-yda">Get YDA with a card</a>
+          <p class="tiny-note">Quotes are simulated from on-chain reserves. The DEX executes the final swap.</p>
+        </section>
+
+        <section class="panel mini-panel">
+          <div class="panel-head">
+            <div>
+              <span class="dex-kicker">Liquidity</span>
+              <h2>Pool composition</h2>
+            </div>
+          </div>
+          <div class="mini-chart-wrap">
+            <canvas id="reserve-chart" height="180" aria-label="Pool reserve composition"></canvas>
+          </div>
+          <div class="reserve-key" id="reserve-key"></div>
+        </section>
+
+        <section class="panel mini-panel">
+          <div class="panel-head">
+            <div>
+              <span class="dex-kicker">Slippage</span>
+              <h2>Price impact by size</h2>
+            </div>
+          </div>
+          <div class="mini-chart-wrap">
+            <canvas id="impact-chart" height="180" aria-label="Price impact by trade size"></canvas>
+          </div>
+          <p class="tiny-note">Estimated for buys into the current pool. Smaller pools move more.</p>
+        </section>
+      </aside>
+    </div>
+
+    <section class="panel trades-panel">
+      <div class="panel-head trades-head">
+        <div>
+          <span class="dex-kicker">On-chain activity</span>
+          <h2>Trade history <span class="muted" id="trade-count"></span></h2>
+          <p id="trade-source">Reading the pool…</p>
+        </div>
+        <div class="trades-controls">
+          <div class="filter-row" id="trade-filters" role="tablist" aria-label="Trade side filter">
+            <button type="button" class="filter-btn active" data-filter="all" role="tab" aria-selected="true">All</button>
+            <button type="button" class="filter-btn" data-filter="buy" role="tab" aria-selected="false">Buys</button>
+            <button type="button" class="filter-btn" data-filter="sell" role="tab" aria-selected="false">Sells</button>
+          </div>
+          <button type="button" class="icon-btn" id="refresh-trades" title="Refresh trade history" aria-label="Refresh trade history">↻</button>
+        </div>
+      </div>
+      <div class="trade-status" id="trade-status" hidden></div>
+      <div class="table-wrap">
+        <table class="dex-table trades-table">
+          <thead>
+            <tr>
+              <th>Side</th>
+              <th>Time</th>
+              <th class="right">Price</th>
+              <th class="right">{{ exchange['base']['symbol'] }}</th>
+              <th class="right">{{ exchange['quote']['symbol'] }}</th>
+              <th>Wallet</th>
+              <th>Transaction</th>
+            </tr>
+          </thead>
+          <tbody id="trades-body">
+            <tr><td colspan="7" class="table-empty">Loading trade history…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="detail-grid">
+      <article class="panel">
+        <div class="panel-head">
+          <div><span class="dex-kicker">Contracts</span><h2>Market addresses</h2></div>
+        </div>
+        <dl class="address-list">
+          <div><dt>{{ exchange['base']['symbol'] }} token</dt><dd><a class="mono" href="{{ exchange['explorer'] }}/token/{{ exchange['base']['address'] }}" target="_blank" rel="noopener">{{ exchange['base']['address'] }}</a></dd></div>
+          <div><dt>{{ exchange['quote']['symbol'] }} token</dt><dd><a class="mono" href="{{ exchange['explorer'] }}/token/{{ exchange['quote']['address'] }}" target="_blank" rel="noopener">{{ exchange['quote']['address'] }}</a></dd></div>
+          <div><dt>Pool</dt><dd><a class="mono" href="{{ exchange['explorer'] }}/address/{{ exchange['pool'] }}" target="_blank" rel="noopener">{{ exchange['pool'] }}</a></dd></div>
+          <div><dt>Chain ID</dt><dd class="mono">{{ exchange['chain_id'] }}</dd></div>
+        </dl>
+      </article>
+      <article class="panel">
+        <div class="panel-head">
+          <div><span class="dex-kicker">About this market</span><h2>{{ exchange['name'] }}</h2></div>
+        </div>
+        <p class="detail-copy">{{ exchange['blurb'] }}</p>
+        <p class="detail-copy muted">{{ exchange['note'] }}</p>
+        <div class="detail-actions">
+          <a class="dex-btn ghost" href="/exchanges">Compare venues</a>
+          <a class="dex-btn primary" href="/get-yda">Get YDA</a>
+        </div>
+      </article>
+    </section>
+
+    <p class="dex-disclaimer">
+      Quotes and charts are built from public on-chain reserves, ERC-20 transfer
+      logs, and GeckoTerminal. Data can lag the chain tip. This interface does not
+      custody funds and cannot execute a swap; it links to the selected DEX.
+    </p>
+    {% end %}
+  </main>
+
+  <script id="dex-exchange-data" type="application/json">{% raw exchange_json %}</script>
+  <script src="/dexstatic/exchange.js?v={{ asset_v }}"></script>
+</body>
+</html>
